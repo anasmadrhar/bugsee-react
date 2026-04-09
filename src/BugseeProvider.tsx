@@ -1,3 +1,5 @@
+"use client";
+
 import React, { createContext, useContext, useState, useCallback, useMemo } from "react";
 import type { BugseeConfig, BugseeContextValue, BugReport } from "./types";
 import { BugseeApiClient } from "./api";

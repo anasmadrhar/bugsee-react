@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState } from "react";
 import { useBugsee } from "./BugseeProvider";
 import { styles } from "./styles";

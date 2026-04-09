@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import { BugseeProvider } from "./BugseeProvider";
 import { BugseeFloatingButton } from "./BugseeFloatingButton";
