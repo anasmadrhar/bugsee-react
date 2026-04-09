@@ -78,9 +78,9 @@ interface BugseeProviderProps {
 }
 declare function BugseeProvider({ config, children }: BugseeProviderProps): react_jsx_runtime.JSX.Element;
 
-declare function BugseeFloatingButton(): react_jsx_runtime.JSX.Element;
+declare function BugseeFloatingButton(): React.ReactPortal | null;
 
-declare function BugReportModal(): react_jsx_runtime.JSX.Element | null;
+declare function BugReportModal(): React.ReactPortal | null;
 
 declare class BugseeApiClient {
     private appToken;

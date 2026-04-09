@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useCallback, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useBugsee } from "./BugseeProvider";
 import { styles } from "./styles";
 import type { Severity, BugReport, CustomFieldDefinition } from "./types";
@@ -69,7 +70,12 @@ export function BugReportModal() {
   );
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
   const summaryRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (isReportModalOpen) {
@@ -147,9 +153,9 @@ export function BugReportModal() {
     }
   }, [isReportModalOpen, handleKeyDown]);
 
-  if (!isReportModalOpen) return null;
+  if (!mounted || !isReportModalOpen) return null;
 
-  return (
+  return createPortal(
     <div style={styles.overlay} onClick={handleOverlayClick} role="dialog" aria-modal="true">
       <div style={styles.modal}>
         {/* Header */}
@@ -249,6 +255,7 @@ export function BugReportModal() {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

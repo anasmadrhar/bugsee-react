@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useBugsee } from "./BugseeProvider";
 import { styles } from "./styles";
 
@@ -15,12 +16,19 @@ function BugIcon() {
 export function BugseeFloatingButton() {
   const { config, openReportModal } = useBugsee();
   const [hovered, setHovered] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const position = config.floatingButtonPosition || {};
   const bottom = position.bottom ?? 24;
   const right = position.right ?? 24;
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <button
       type="button"
       style={{
@@ -39,6 +47,7 @@ export function BugseeFloatingButton() {
       title="Report a bug"
     >
       <BugIcon />
-    </button>
+    </button>,
+    document.body
   );
 }
