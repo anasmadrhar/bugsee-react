@@ -130,6 +130,7 @@ function BugseeProvider({ config, children }) {
 
 // src/BugseeFloatingButton.tsx
 var import_react2 = require("react");
+var import_react_dom = require("react-dom");
 
 // src/styles.ts
 var COLORS = {
@@ -350,32 +351,41 @@ function BugseeFloatingButton() {
   var _a, _b;
   const { config, openReportModal } = useBugsee();
   const [hovered, setHovered] = (0, import_react2.useState)(false);
+  const [mounted, setMounted] = (0, import_react2.useState)(false);
+  (0, import_react2.useEffect)(() => {
+    setMounted(true);
+  }, []);
   const position = config.floatingButtonPosition || {};
   const bottom = (_a = position.bottom) != null ? _a : 24;
   const right = (_b = position.right) != null ? _b : 24;
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-    "button",
-    {
-      type: "button",
-      style: {
-        ...styles.fab,
-        bottom,
-        right,
-        transform: hovered ? "scale(1.08)" : "scale(1)",
-        boxShadow: hovered ? "0 6px 16px rgba(0, 0, 0, 0.35)" : "0 4px 12px rgba(0, 0, 0, 0.3)"
-      },
-      onClick: openReportModal,
-      onMouseEnter: () => setHovered(true),
-      onMouseLeave: () => setHovered(false),
-      "aria-label": "Report a bug",
-      title: "Report a bug",
-      children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(BugIcon, {})
-    }
+  if (!mounted) return null;
+  return (0, import_react_dom.createPortal)(
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      "button",
+      {
+        type: "button",
+        style: {
+          ...styles.fab,
+          bottom,
+          right,
+          transform: hovered ? "scale(1.08)" : "scale(1)",
+          boxShadow: hovered ? "0 6px 16px rgba(0, 0, 0, 0.35)" : "0 4px 12px rgba(0, 0, 0, 0.3)"
+        },
+        onClick: openReportModal,
+        onMouseEnter: () => setHovered(true),
+        onMouseLeave: () => setHovered(false),
+        "aria-label": "Report a bug",
+        title: "Report a bug",
+        children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(BugIcon, {})
+      }
+    ),
+    document.body
   );
 }
 
 // src/BugReportModal.tsx
 var import_react3 = require("react");
+var import_react_dom2 = require("react-dom");
 var import_jsx_runtime3 = require("react/jsx-runtime");
 var SEVERITIES = ["low", "medium", "high", "critical", "blocker"];
 function CustomField({
@@ -424,7 +434,11 @@ function BugReportModal() {
   );
   const [customFieldValues, setCustomFieldValues] = (0, import_react3.useState)({});
   const [error, setError] = (0, import_react3.useState)(null);
+  const [mounted, setMounted] = (0, import_react3.useState)(false);
   const summaryRef = (0, import_react3.useRef)(null);
+  (0, import_react3.useEffect)(() => {
+    setMounted(true);
+  }, []);
   (0, import_react3.useEffect)(() => {
     var _a;
     if (isReportModalOpen) {
@@ -495,101 +509,104 @@ function BugReportModal() {
       return () => document.removeEventListener("keydown", handleKeyDown);
     }
   }, [isReportModalOpen, handleKeyDown]);
-  if (!isReportModalOpen) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { style: styles.overlay, onClick: handleOverlayClick, role: "dialog", "aria-modal": "true", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: styles.modal, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: styles.header, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { style: styles.headerTitle, children: "Report a Bug" }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        "button",
-        {
-          style: styles.closeButton,
-          onClick: closeReportModal,
-          "aria-label": "Close",
-          type: "button",
-          children: "\xD7"
-        }
-      )
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: styles.body, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: styles.fieldGroup, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { style: styles.label, children: [
-          "Summary",
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { style: styles.requiredStar, children: "*" })
+  if (!mounted || !isReportModalOpen) return null;
+  return (0, import_react_dom2.createPortal)(
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { style: styles.overlay, onClick: handleOverlayClick, role: "dialog", "aria-modal": "true", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: styles.modal, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: styles.header, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { style: styles.headerTitle, children: "Report a Bug" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          "button",
+          {
+            style: styles.closeButton,
+            onClick: closeReportModal,
+            "aria-label": "Close",
+            type: "button",
+            children: "\xD7"
+          }
+        )
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: styles.body, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: styles.fieldGroup, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { style: styles.label, children: [
+            "Summary",
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { style: styles.requiredStar, children: "*" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            "input",
+            {
+              ref: summaryRef,
+              style: styles.input,
+              type: "text",
+              value: summary,
+              onChange: (e) => setSummary(e.target.value),
+              placeholder: "Brief description of the issue"
+            }
+          )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          "input",
-          {
-            ref: summaryRef,
-            style: styles.input,
-            type: "text",
-            value: summary,
-            onChange: (e) => setSummary(e.target.value),
-            placeholder: "Brief description of the issue"
-          }
-        )
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: styles.fieldGroup, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("label", { style: styles.label, children: "Description" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            "textarea",
+            {
+              style: styles.textarea,
+              value: description,
+              onChange: (e) => setDescription(e.target.value),
+              placeholder: "Detailed steps to reproduce the issue..."
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: styles.fieldGroup, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("label", { style: styles.label, children: "Severity" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { style: styles.severityRow, children: SEVERITIES.map((s) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            "button",
+            {
+              type: "button",
+              style: styles.severityChip(s === severity),
+              onClick: () => setSeverity(s),
+              children: s
+            },
+            s
+          )) })
+        ] }),
+        config.customFields && config.customFields.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: styles.customFieldsSection, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { style: styles.customFieldsSectionTitle, children: "Additional Fields" }),
+          config.customFields.map((field) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            CustomField,
+            {
+              field,
+              value: customFieldValues[field.key] || "",
+              onChange: handleCustomFieldChange
+            },
+            field.key
+          ))
+        ] }),
+        error && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { style: styles.errorText, children: error })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: styles.fieldGroup, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("label", { style: styles.label, children: "Description" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: styles.footer, children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          "textarea",
-          {
-            style: styles.textarea,
-            value: description,
-            onChange: (e) => setDescription(e.target.value),
-            placeholder: "Detailed steps to reproduce the issue..."
-          }
-        )
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: styles.fieldGroup, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("label", { style: styles.label, children: "Severity" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { style: styles.severityRow, children: SEVERITIES.map((s) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
           "button",
           {
             type: "button",
-            style: styles.severityChip(s === severity),
-            onClick: () => setSeverity(s),
-            children: s
-          },
-          s
-        )) })
-      ] }),
-      config.customFields && config.customFields.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: styles.customFieldsSection, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { style: styles.customFieldsSectionTitle, children: "Additional Fields" }),
-        config.customFields.map((field) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          CustomField,
+            style: styles.cancelButton,
+            onClick: closeReportModal,
+            disabled: isSubmitting,
+            children: "Cancel"
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          "button",
           {
-            field,
-            value: customFieldValues[field.key] || "",
-            onChange: handleCustomFieldChange
-          },
-          field.key
-        ))
-      ] }),
-      error && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { style: styles.errorText, children: error })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: styles.footer, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        "button",
-        {
-          type: "button",
-          style: styles.cancelButton,
-          onClick: closeReportModal,
-          disabled: isSubmitting,
-          children: "Cancel"
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        "button",
-        {
-          type: "button",
-          style: styles.submitButton(isSubmitting),
-          onClick: handleSubmit,
-          disabled: isSubmitting,
-          children: isSubmitting ? "Submitting..." : "Submit"
-        }
-      )
-    ] })
-  ] }) });
+            type: "button",
+            style: styles.submitButton(isSubmitting),
+            onClick: handleSubmit,
+            disabled: isSubmitting,
+            children: isSubmitting ? "Submitting..." : "Submit"
+          }
+        )
+      ] })
+    ] }) }),
+    document.body
+  );
 }
 
 // src/Bugsee.tsx
