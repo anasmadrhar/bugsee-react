@@ -71,7 +71,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/wefaaq/bugsee-react"
+    "url": "https://github.com/anasmadrhar/bugsee-react"
   },
   "dependencies": {
     "jszip": "^3.10.1"
