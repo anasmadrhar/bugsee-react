@@ -3,10 +3,20 @@
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useBugsee } from "./BugseeProvider";
+import { getConsoleLogs, getSessionStartTime } from "./consoleCapture";
+import { getNetworkEvents } from "./networkCapture";
 import { styles } from "./styles";
-import type { Severity, BugReport, CustomFieldDefinition } from "./types";
+import type { Severity, CustomFieldDefinition, ReportPayload, ManifestFile } from "./types";
 
 const SEVERITIES: Severity[] = ["low", "medium", "high", "critical", "blocker"];
+
+function VideoIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#757575" strokeWidth="1.5">
+      <path d="m15 10 4.553-2.069A1 1 0 0 1 21 8.82v6.361a1 1 0 0 1-1.447.894L15 14M3 8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8Z" />
+    </svg>
+  );
+}
 
 function CustomField({
   field,
@@ -17,12 +27,6 @@ function CustomField({
   value: string;
   onChange: (key: string, value: string) => void;
 }) {
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
-  ) => {
-    onChange(field.key, e.target.value);
-  };
-
   if (field.type === "select" && field.options) {
     return (
       <div style={styles.fieldGroup}>
@@ -30,12 +34,14 @@ function CustomField({
           {field.label}
           {field.required && <span style={styles.requiredStar}>*</span>}
         </label>
-        <select style={styles.select} value={value} onChange={handleChange}>
+        <select
+          style={styles.select}
+          value={value}
+          onChange={(e) => onChange(field.key, e.target.value)}
+        >
           <option value="">Select...</option>
-          {field.options.map((opt) => (
-            <option key={opt} value={opt}>
-              {opt}
-            </option>
+          {field.options.map((o) => (
+            <option key={o} value={o}>{o}</option>
           ))}
         </select>
       </div>
@@ -52,7 +58,7 @@ function CustomField({
         style={styles.input}
         type={field.type === "number" ? "number" : "text"}
         value={value}
-        onChange={handleChange}
+        onChange={(e) => onChange(field.key, e.target.value)}
         placeholder={`Enter ${field.label.toLowerCase()}`}
       />
     </div>
@@ -60,14 +66,21 @@ function CustomField({
 }
 
 export function BugReportModal() {
-  const { config, isReportModalOpen, closeReportModal, submitReport, isSubmitting } =
-    useBugsee();
+  const {
+    config,
+    isReportModalOpen,
+    closeReportModal,
+    submitReport,
+    isSubmitting,
+    screenshot,
+    removeScreenshot,
+    hasVideo,
+    removeVideo,
+  } = useBugsee();
 
   const [summary, setSummary] = useState("");
   const [description, setDescription] = useState("");
-  const [severity, setSeverity] = useState<Severity>(
-    config.defaultSeverity || "medium"
-  );
+  const [severity, setSeverity] = useState<Severity>(config.defaultSeverity || "medium");
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -79,17 +92,15 @@ export function BugReportModal() {
 
   useEffect(() => {
     if (isReportModalOpen) {
-      // Initialize custom fields with defaults
       const defaults: Record<string, string> = {};
-      config.customFields?.forEach((field) => {
-        defaults[field.key] = field.defaultValue || "";
+      config.customFields?.forEach((f) => {
+        defaults[f.key] = f.defaultValue || "";
       });
       setCustomFieldValues(defaults);
       setSummary("");
       setDescription("");
       setSeverity(config.defaultSeverity || "medium");
       setError(null);
-      // Focus summary on open
       setTimeout(() => summaryRef.current?.focus(), 100);
     }
   }, [isReportModalOpen, config.customFields, config.defaultSeverity]);
@@ -100,12 +111,8 @@ export function BugReportModal() {
 
   const validate = (): string | null => {
     if (!summary.trim()) return "Summary is required.";
-    if (config.customFields) {
-      for (const field of config.customFields) {
-        if (field.required && !customFieldValues[field.key]?.trim()) {
-          return `${field.label} is required.`;
-        }
-      }
+    for (const f of config.customFields ?? []) {
+      if (f.required && !customFieldValues[f.key]?.trim()) return `${f.label} is required.`;
     }
     return null;
   };
@@ -118,24 +125,51 @@ export function BugReportModal() {
     }
     setError(null);
 
-    const report: BugReport = {
+    const sessionStart = getSessionStartTime();
+    const sessionEnd = Date.now();
+    const logs = getConsoleLogs(sessionStart, sessionEnd);
+    const networkEvents = getNetworkEvents(sessionStart, sessionEnd);
+
+    // Build manifest files list
+    const files: ManifestFile[] = [
+      { name: "Logs", type: "log", filename: "logs.json" },
+    ];
+    if (screenshot) {
+      files.push({ name: "Screenshot", type: "screenshot", filename: "screenshot.webp" });
+    }
+    if (networkEvents.events.length > 0) {
+      files.push({ name: "Network Events", type: "network", filename: "events.network.json" });
+    }
+    if (hasVideo) {
+      files.push({ name: "Video", type: "video", filename: "finalVideo_0.mp4" });
+    }
+
+    const attrs: Record<string, unknown> = {
+      browser_ua: navigator.userAgent,
+      ...(config.appVersion ? { app_version: config.appVersion } : {}),
+      ...config.attributes,
+    };
+
+    const payload: ReportPayload = {
       summary: summary.trim(),
       description: description.trim(),
       severity,
       customFields: customFieldValues,
       labels: config.labels,
+      manifest: {
+        version: 1,
+        files,
+        attrs,
+        time: { start: sessionStart, end: sessionEnd },
+      },
+      logs,
+      networkEvents: networkEvents.events.length > 0 ? networkEvents : undefined,
     };
 
     try {
-      await submitReport(report);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to submit report.");
-    }
-  };
-
-  const handleOverlayClick = (e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) {
-      closeReportModal();
+      await submitReport(payload);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to submit report.");
     }
   };
 
@@ -143,7 +177,7 @@ export function BugReportModal() {
     (e: KeyboardEvent) => {
       if (e.key === "Escape") closeReportModal();
     },
-    [closeReportModal]
+    [closeReportModal],
   );
 
   useEffect(() => {
@@ -156,7 +190,12 @@ export function BugReportModal() {
   if (!mounted || !isReportModalOpen) return null;
 
   return createPortal(
-    <div style={styles.overlay} onClick={handleOverlayClick} role="dialog" aria-modal="true">
+    <div
+      style={styles.overlay}
+      onClick={(e) => { if (e.target === e.currentTarget) closeReportModal(); }}
+      role="dialog"
+      aria-modal="true"
+    >
       <div style={styles.modal}>
         {/* Header */}
         <div style={styles.header}>
@@ -173,6 +212,46 @@ export function BugReportModal() {
 
         {/* Body */}
         <div style={styles.body}>
+          {/* Attachments */}
+          {(screenshot || hasVideo) && (
+            <div style={styles.attachmentsRow}>
+              {screenshot && (
+                <div style={styles.attachmentItem}>
+                  <div style={styles.attachmentThumbWrap}>
+                    <img
+                      src={`data:image/webp;base64,${screenshot}`}
+                      alt="Screenshot"
+                      style={styles.attachmentThumb}
+                    />
+                    <button
+                      type="button"
+                      onClick={removeScreenshot}
+                      aria-label="Remove screenshot"
+                      style={styles.attachmentRemoveBtn}
+                    >×</button>
+                  </div>
+                  <span style={styles.attachmentLabel}>Screenshot</span>
+                </div>
+              )}
+              {hasVideo && (
+                <div style={styles.attachmentItem}>
+                  <div style={styles.attachmentThumbWrap}>
+                    <div style={styles.attachmentPlaceholder}>
+                      <VideoIcon />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={removeVideo}
+                      aria-label="Remove video"
+                      style={styles.attachmentRemoveBtn}
+                    >×</button>
+                  </div>
+                  <span style={styles.attachmentLabel}>Video</span>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Summary */}
           <div style={styles.fieldGroup}>
             <label style={styles.label}>
@@ -195,7 +274,7 @@ export function BugReportModal() {
               style={styles.textarea}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Detailed steps to reproduce the issue..."
+              placeholder="Steps to reproduce..."
             />
           </div>
 
@@ -256,6 +335,6 @@ export function BugReportModal() {
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

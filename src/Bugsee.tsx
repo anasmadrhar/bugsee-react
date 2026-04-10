@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
+import type { BugseeConfig } from "./types";
 import { BugseeProvider } from "./BugseeProvider";
 import { BugseeFloatingButton } from "./BugseeFloatingButton";
 import { BugReportModal } from "./BugReportModal";
-import type { BugseeConfig } from "./types";
 
 interface BugseeProps {
   config: BugseeConfig;
