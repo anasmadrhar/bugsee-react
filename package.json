@@ -1,11 +1,11 @@
 {
   "name": "bugsee-react",
   "version": "1.0.0",
-  "description": "React bug reporting library with Bugsee backend integration — screenshots, video, network capture, console logs",
-  "author": "Wefaaq",
-  "homepage": "https://github.com/wefaaq/bugsee-react#readme",
+  "description": "Unofficial React bug reporting library with Bugsee backend integration — screenshots, video, network capture, console logs",
+  "author": "anasmadrhar",
+  "homepage": "https://github.com/anasmadrhar/bugsee-react#readme",
   "bugs": {
-    "url": "https://github.com/wefaaq/bugsee-react/issues"
+    "url": "https://github.com/anasmadrhar/bugsee-react/issues"
   },
   "main": "dist/index.js",
   "module": "dist/index.mjs",
@@ -71,6 +71,6 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/wefaaq/bugsee-react"
+    "url": "https://github.com/anasmadrhar/bugsee-react"
   }
 }
