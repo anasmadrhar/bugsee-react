@@ -1,6 +1,17 @@
 # bugsee-react
 
-React bug reporting library with Bugsee backend integration. Provides a floating action button and modal form for submitting bug reports with custom fields support.
+React bug reporting library with Bugsee backend integration. Captures screenshots, screen recordings, console logs, and network requests — submitted via a server-side proxy to avoid CORS.
+
+## Features
+
+- **Floating action button** — draggable FAB, portal-rendered to `document.body`
+- **Bug report modal** — title, description, severity selector, custom fields
+- **Screenshot capture** — auto-captures the page when the report opens (WebP)
+- **Screen recording** — background DOM recording (~5 fps rolling video)
+- **Console log capture** — intercepts `console.log/warn/error/info/debug`
+- **Network capture** — intercepts `fetch` and `XMLHttpRequest`
+- **Server proxy** — ready-made Next.js route handler and Express middleware
+- **Next.js compatible** — `"use client"` directives, SSR-safe
 
 ## Installation
 
@@ -8,9 +19,15 @@ React bug reporting library with Bugsee backend integration. Provides a floating
 npm install bugsee-react
 ```
 
+For screenshot and video capture, install the optional peer dependency:
+
+```bash
+npm install html-to-image
+```
+
 ## Quick Start
 
-Wrap your app with the `<Bugsee>` component. This renders both the floating action button (bottom-right) and the report modal automatically.
+### 1. Client — wrap your app
 
 ```tsx
 import { Bugsee } from "bugsee-react";
@@ -24,19 +41,50 @@ function App() {
 }
 ```
 
+### 2. Server — set up the proxy
+
+**Next.js App Router** (`app/api/bugsee/report/route.ts`):
+
+```ts
+import { createBugseeHandler } from "bugsee-react/server";
+
+export const POST = createBugseeHandler({
+  appToken: process.env.BUGSEE_APP_TOKEN!,
+});
+```
+
+**Express**:
+
+```ts
+import express from "express";
+import { createBugseeMiddleware } from "bugsee-react/server";
+
+const app = express();
+app.use(express.json({ limit: "50mb" }));
+app.post(
+  "/api/bugsee/report",
+  createBugseeMiddleware({ appToken: process.env.BUGSEE_APP_TOKEN! }),
+);
+```
+
 ## Configuration
 
 ```tsx
-import { Bugsee } from "bugsee-react";
 import type { BugseeConfig } from "bugsee-react";
 
 const config: BugseeConfig = {
-  appToken: "YOUR_BUGSEE_APP_TOKEN",
-  apiUrl: "https://api.bugsee.com",           // optional, custom API URL
-  defaultSeverity: "medium",                   // optional, default severity level
-  labels: ["web", "production"],               // optional, labels to attach to reports
-  floatingButtonPosition: { bottom: 24, right: 24 }, // optional, FAB position
-  customFields: [                              // optional, additional form fields
+  appToken: "YOUR_TOKEN",
+  proxyUrl: "/api/bugsee/report",       // default proxy endpoint
+  defaultSeverity: "medium",
+  appVersion: "1.2.3",
+  labels: ["web", "production"],
+  attributes: { team: "frontend" },      // custom manifest attributes
+  enableScreenshot: true,                 // default: true (needs html-to-image)
+  enableVideo: true,                      // default: true (needs html-to-image)
+  enableNetworkCapture: true,             // default: true
+  enableConsoleCapture: true,             // default: true
+  floatingButtonPosition: { bottom: 24, right: 24 },
+  customFields: [
     {
       key: "environment",
       label: "Environment",
@@ -44,37 +92,16 @@ const config: BugseeConfig = {
       required: true,
       options: ["Production", "Staging", "Development"],
     },
-    {
-      key: "browser",
-      label: "Browser",
-      type: "text",
-    },
-    {
-      key: "build_number",
-      label: "Build Number",
-      type: "number",
-    },
+    { key: "browser", label: "Browser", type: "text" },
   ],
-  onReportSubmitted: (report) => {
-    console.log("Report submitted:", report);
-  },
-  onError: (error) => {
-    console.error("Report failed:", error);
-  },
+  onReportSubmitted: (report) => console.log("Submitted:", report),
+  onError: (error) => console.error("Failed:", error),
 };
-
-function App() {
-  return (
-    <Bugsee config={config}>
-      <YourApp />
-    </Bugsee>
-  );
-}
 ```
 
 ## Advanced Usage
 
-For more control, use the individual components and hook:
+Use individual components and the `useBugsee()` hook for full control:
 
 ```tsx
 import {
@@ -84,24 +111,23 @@ import {
   useBugsee,
 } from "bugsee-react";
 
-// Custom trigger button
-function MyReportButton() {
+function MyTrigger() {
   const { openReportModal } = useBugsee();
   return <button onClick={openReportModal}>Report Bug</button>;
 }
 
 function App() {
   return (
-    <BugseeProvider config={{ appToken: "YOUR_TOKEN" }}>
+    <BugseeProvider config={{ appToken: "TOKEN" }}>
       <YourApp />
-      <MyReportButton />
+      <MyTrigger />
       <BugReportModal />
     </BugseeProvider>
   );
 }
 ```
 
-## API
+## API Reference
 
 ### Components
 
@@ -109,41 +135,53 @@ function App() {
 |---|---|
 | `<Bugsee>` | All-in-one wrapper (provider + FAB + modal) |
 | `<BugseeProvider>` | Context provider only |
-| `<BugseeFloatingButton>` | Floating action button |
+| `<BugseeFloatingButton>` | Draggable floating action button |
 | `<BugReportModal>` | Bug report form modal |
 
-### Hook
-
-`useBugsee()` returns:
+### Hook — `useBugsee()`
 
 | Property | Type | Description |
 |---|---|---|
 | `config` | `BugseeConfig` | Current configuration |
 | `isReportModalOpen` | `boolean` | Modal visibility state |
-| `openReportModal` | `() => void` | Open the report modal |
-| `closeReportModal` | `() => void` | Close the report modal |
+| `openReportModal` | `() => Promise<void>` | Open modal (captures screenshot + stops video) |
+| `closeReportModal` | `() => void` | Close modal (restarts video recording) |
 | `submitReport` | `(report) => Promise<void>` | Submit a report programmatically |
-| `isSubmitting` | `boolean` | Whether a report is being submitted |
+| `isSubmitting` | `boolean` | Submission in progress |
+| `screenshot` | `string \| null` | Base64 screenshot (WebP) |
+| `removeScreenshot` | `() => void` | Remove the attached screenshot |
+| `hasVideo` | `boolean` | Whether a video recording is attached |
+| `removeVideo` | `() => void` | Remove the attached video |
 
-### Types
+### Server Exports (`bugsee-react/server`)
+
+| Export | Description |
+|---|---|
+| `createBugseeHandler(config)` | Returns a Next.js App Router `POST` handler |
+| `createBugseeMiddleware(config)` | Returns an Express middleware function |
+
+### Capture Utilities
+
+Standalone functions if you need manual control:
 
 ```ts
-type Severity = "low" | "medium" | "high" | "critical" | "blocker";
-
-interface CustomFieldDefinition {
-  key: string;
-  label: string;
-  type: "text" | "select" | "number";
-  required?: boolean;
-  options?: string[];        // for "select" type
-  defaultValue?: string;
-}
-
-interface BugReport {
-  summary: string;
-  description: string;
-  severity: Severity;
-  customFields: Record<string, string>;
-  labels?: string[];
-}
+import {
+  startNetworkCapture, stopNetworkCapture, getNetworkEvents,
+  startConsoleCapture, stopConsoleCapture, getConsoleLogs,
+  ScreenRecorder,
+} from "bugsee-react";
 ```
+
+## Architecture
+
+```
+Browser (bugsee-react)          Server (bugsee-react/server)         Bugsee API
+┌─────────────────────┐        ┌─────────────────────────┐        ┌──────────┐
+│ FAB → Modal → JSON  │──POST──│ Next.js / Express proxy │──POST──│ Bugsee   │
+│ + screenshot (b64)  │  /api/ │ Builds multipart form   │  API   │ Backend  │
+│ + video (b64)       │ bugsee │ Forwards with app token │        │          │
+│ + logs + network    │ report │                         │        │          │
+└─────────────────────┘        └─────────────────────────┘        └──────────┘
+```
+
+The client never calls Bugsee directly (CORS). All reports go through your server-side proxy which adds the app token and forwards as multipart form data.

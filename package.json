@@ -1,7 +1,7 @@
 {
   "name": "bugsee-react",
-  "version": "0.1.0",
-  "description": "React bug reporting library with Bugsee backend integration",
+  "version": "1.0.0",
+  "description": "React bug reporting library with Bugsee backend integration — screenshots, video, network capture, console logs",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
@@ -10,6 +10,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.mjs",
       "require": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.mjs",
+      "require": "./dist/server.js"
     }
   },
   "files": [
@@ -24,9 +29,16 @@
   },
   "peerDependencies": {
     "react": ">=17.0.0",
-    "react-dom": ">=17.0.0"
+    "react-dom": ">=17.0.0",
+    "html-to-image": ">=1.11.0"
+  },
+  "peerDependenciesMeta": {
+    "html-to-image": {
+      "optional": true
+    }
   },
   "devDependencies": {
+    "@types/express": "^4.17.21",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
     "react": "^18.2.0",
@@ -37,8 +49,14 @@
   "keywords": [
     "bugsee",
     "bug-reporting",
+    "bug-tracker",
     "react",
-    "feedback"
+    "nextjs",
+    "express",
+    "feedback",
+    "screenshot",
+    "screen-recording",
+    "network-capture"
   ],
   "license": "MIT",
   "repository": {
