@@ -2,9 +2,15 @@
   "name": "bugsee-react",
   "version": "1.0.0",
   "description": "React bug reporting library with Bugsee backend integration — screenshots, video, network capture, console logs",
+  "author": "Wefaaq",
+  "homepage": "https://github.com/wefaaq/bugsee-react#readme",
+  "bugs": {
+    "url": "https://github.com/wefaaq/bugsee-react/issues"
+  },
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -18,8 +24,12 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "build": "tsup",
     "prepare": "tsup",
