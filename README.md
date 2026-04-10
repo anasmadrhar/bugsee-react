@@ -2,6 +2,20 @@
 
 React bug reporting library with Bugsee backend integration. Captures screenshots, screen recordings, console logs, and network requests — submitted via a server-side proxy to avoid CORS.
 
+## ⚠️ Important Notice
+
+**This library is for use with [Bugsee.com](https://bugsee.com) only.**
+
+This project was developed by reverse engineering the Bugsee Android library (AAR) and is provided **for educational purposes only**. Use at your own risk. This is not an official Bugsee product and is not affiliated with or endorsed by Bugsee.
+
+### Requirements & Limitations
+
+- **Android App Required**: You must create an **Android app** in your Bugsee dashboard. The `app_token` must be from an Android app, not a web or iOS app.
+- **Hard-coded IDs**: Some internal IDs are hard-coded from the reverse-engineered Android library. This means certain features may not behave as expected in the Bugsee dashboard (e.g., event categorization, filtering, or custom views).
+- **No Official Support**: This library may break if Bugsee changes their API. No warranty or support is provided.
+
+**By using this library, you acknowledge these limitations and agree to use it at your own risk.**
+
 ## Features
 
 - **Floating action button** — draggable FAB, portal-rendered to `document.body`
