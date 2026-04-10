@@ -38,9 +38,9 @@
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
+    "html-to-image": ">=1.11.0",
     "react": ">=17.0.0",
-    "react-dom": ">=17.0.0",
-    "html-to-image": ">=1.11.0"
+    "react-dom": ">=17.0.0"
   },
   "peerDependenciesMeta": {
     "html-to-image": {
@@ -71,6 +71,9 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/anasmadrhar/bugsee-react"
+    "url": "https://github.com/wefaaq/bugsee-react"
+  },
+  "dependencies": {
+    "jszip": "^3.10.1"
   }
 }

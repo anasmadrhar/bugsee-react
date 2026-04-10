@@ -1,6 +1,12 @@
 /**
  * Server-side helpers for proxying bug reports to the Bugsee API.
  *
+ * The flow:
+ *   1. POST /v2/sessions  → create session, get access_token
+ *   2. Build ZIP bundle   → manifest.json + logs.json + screenshot + video + network events
+ *   3. POST /v2/issues    → create issue with bundle_size + bundle_sha256, get S3 endpoint
+ *   4. PUT  S3 endpoint   → upload the ZIP bundle
+ *
  * Usage with Next.js App Router:
  *   // app/api/bugsee/report/route.ts
  *   import { createBugseeHandler } from "bugsee-react/server";
@@ -15,10 +21,16 @@ interface BugseeServerConfig {
     appToken: string;
     /** Bugsee API base URL (default: "https://api.bugsee.com") */
     apiUrl?: string;
+    /** App package identifier (default: "app.bugsee.web") */
+    appPackageId?: string;
+    /** App version string sent in the environment (default: "1.0.0") */
+    appVersion?: string;
 }
 declare function createBugseeHandler(config: BugseeServerConfig): (request: Request) => Promise<Response>;
 type ExpressRequest = {
     body: unknown;
+    headers: Record<string, string | string[] | undefined>;
+    get(name: string): string | undefined;
 };
 type ExpressResponse = {
     status(code: number): ExpressResponse;

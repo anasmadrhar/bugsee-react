@@ -23,6 +23,6 @@ export default defineConfig([
     dts: true,
     splitting: false,
     sourcemap: true,
-    external: ["express"],
+    external: ["express", "jszip", "crypto"],
   },
 ]);

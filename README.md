@@ -174,6 +174,19 @@ function App() {
 | `createBugseeHandler(config)` | Returns a Next.js App Router `POST` handler |
 | `createBugseeMiddleware(config)` | Returns an Express middleware function |
 
+Server config options:
+
+```ts
+import type { BugseeServerConfig } from "bugsee-react/server";
+
+const config: BugseeServerConfig = {
+  appToken: "YOUR_BUGSEE_APP_TOKEN",
+  apiUrl: "https://api.bugsee.com",  // default
+  appPackageId: "com.myapp",         // shown in Bugsee dashboard
+  appVersion: "1.2.3",               // shown in Bugsee dashboard
+};
+```
+
 ### Capture Utilities
 
 Standalone functions if you need manual control:
@@ -189,13 +202,19 @@ import {
 ## Architecture
 
 ```
-Browser (bugsee-react)          Server (bugsee-react/server)         Bugsee API
-┌─────────────────────┐        ┌─────────────────────────┐        ┌──────────┐
-│ FAB → Modal → JSON  │──POST──│ Next.js / Express proxy │──POST──│ Bugsee   │
-│ + screenshot (b64)  │  /api/ │ Builds multipart form   │  API   │ Backend  │
-│ + video (b64)       │ bugsee │ Forwards with app token │        │          │
-│ + logs + network    │ report │                         │        │          │
-└─────────────────────┘        └─────────────────────────┘        └──────────┘
+Browser (bugsee-react)           Server (bugsee-react/server)              Bugsee
+┌──────────────────────┐        ┌──────────────────────────────┐        ┌────────┐
+│ FAB → Modal → JSON   │──POST──│ 1. POST /v2/sessions         │───────→│        │
+│ + screenshot (b64)   │  /api/ │    → get access_token        │        │        │
+│ + video (b64)        │ bugsee │ 2. Build ZIP bundle          │        │ Bugsee │
+│ + logs + network     │ report │ 3. POST /v2/issues           │───────→│  API   │
+│ + manifest           │        │    → get S3 upload endpoint  │        │        │
+│                      │        │ 4. PUT ZIP to S3             │───────→│        │
+└──────────────────────┘        └──────────────────────────────┘        └────────┘
 ```
 
-The client never calls Bugsee directly (CORS). All reports go through your server-side proxy which adds the app token and forwards as multipart form data.
+The client posts JSON to your server proxy. The server then:
+1. Creates a Bugsee **session** (authenticates with `app_token`, gets `access_token`)
+2. Builds a **ZIP bundle** (manifest.json, logs.json, screenshot, video, network events)
+3. Creates a Bugsee **issue** (sends metadata + bundle SHA256 → receives an S3 upload URL)
+4. **Uploads** the ZIP to the S3 endpoint
